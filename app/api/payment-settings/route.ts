@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { ensureSchema, dbErrorResponse, isDbConfigured } from "../../../lib/db";
+import { ensureSchema, dbErrorResponse, isDbConfigured, requireAdminKey } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 function sql() { return neon(process.env.DATABASE_URL!); }
@@ -14,13 +14,13 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return Response.json({ error: "Invalid JSON." }, { status: 400 }); }
+  const denied = requireAdminKey(req, b);
+  if (denied) return denied;
   try {
     if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
     await ensureSchema();
-    const b = await req.json();
-    if (process.env.ADMIN_KEY && b.admin_key && b.admin_key !== process.env.ADMIN_KEY) {
-      return Response.json({ error: "Wrong admin key." }, { status: 403 });
-    }
     const rows = await sql()`INSERT INTO payment_settings (id, stripe_link, paypal_link) VALUES (1, ${b.stripe_link || ""}, ${b.paypal_link || ""}) ON CONFLICT (id) DO UPDATE SET stripe_link = EXCLUDED.stripe_link, paypal_link = EXCLUDED.paypal_link, updated_at = NOW() RETURNING stripe_link, paypal_link`;
     return Response.json({ settings: rows[0] });
   } catch (e) { return dbErrorResponse(e); }

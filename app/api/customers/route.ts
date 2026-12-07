@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { ensureSchema, dbErrorResponse, isDbConfigured } from "../../../lib/db";
+import { ensureSchema, dbErrorResponse, isDbConfigured, requireAdminKey } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,8 @@ function sql() {
 }
 
 export async function GET(req: Request) {
+  const denied = requireAdminKey(req);
+  if (denied) return denied;
   try {
     if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
     await ensureSchema();

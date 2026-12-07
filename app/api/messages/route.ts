@@ -1,10 +1,12 @@
 import { neon } from "@neondatabase/serverless";
-import { ensureSchema, dbErrorResponse, isDbConfigured } from "../../../lib/db";
+import { ensureSchema, dbErrorResponse, isDbConfigured, requireAdminKey } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 function sql() { return neon(process.env.DATABASE_URL!); }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = requireAdminKey(req);
+  if (denied) return denied;
   try {
     if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
     await ensureSchema();
@@ -25,10 +27,13 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return Response.json({ error: "Invalid JSON." }, { status: 400 }); }
+  const denied = requireAdminKey(req, b);
+  if (denied) return denied;
   try {
     if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
     await ensureSchema();
-    const b = await req.json();
     const rows = await sql()`UPDATE messages SET handled = ${Boolean(b.handled)} WHERE id = ${Number(b.id)} RETURNING *`;
     return Response.json({ message: rows[0] });
   } catch (e) { return dbErrorResponse(e); }

@@ -3,6 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 
 type Row = Record<string, unknown>;
 const TABS = ["Overview", "Bookings", "Customers", "Messages", "Rentals", "Payments", "Care Plans"] as const;
+const KEY_STORAGE = "ser-admin-key";
+
+// Admin is locked behind the admin word (ADMIN_KEY on the server).
+// Nothing loads until a key is entered. The key is kept in
+// sessionStorage only — it never leaves the browser except as the
+// x-admin-key header on admin API calls, and it is never written
+// into the repo. If ADMIN_KEY is not set on the server (local dev),
+// any entered word works; the server simply does not enforce it.
 
 export default function AdminPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
@@ -11,10 +19,19 @@ export default function AdminPage() {
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [authed, setAuthed] = useState(false);
   const [adminKey, setAdminKey] = useState("");
+  const [keyInput, setKeyInput] = useState("");
+  const [keyError, setKeyError] = useState("");
   const [stripeLink, setStripeLink] = useState("");
   const [paypalLink, setPaypalLink] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
+
+  // Restore a key from this browser session only.
+  useEffect(() => {
+    const saved = sessionStorage.getItem(KEY_STORAGE);
+    if (saved) { setAdminKey(saved); setAuthed(true); }
+  }, []);
 
   const endpoint: Record<string, string> = {
     Bookings: "/api/bookings", Customers: "/api/customers", Messages: "/api/messages",
@@ -25,17 +42,31 @@ export default function AdminPage() {
     Rentals: "requests", Payments: "payments", "Care Plans": "plans",
   };
 
+  const authHeaders = useCallback((): HeadersInit => ({ "x-admin-key": adminKey }), [adminKey]);
+
+  const lockOut = useCallback((message: string) => {
+    sessionStorage.removeItem(KEY_STORAGE);
+    setAdminKey("");
+    setAuthed(false);
+    setKeyError(message);
+    setRows([]);
+    setOverview(null);
+  }, []);
+
   const load = useCallback(async () => {
+    if (!authed) return;
     setError(""); setBusy(true);
     try {
       if (tab === "Overview") {
-        const [b, c, m, p, cp] = await Promise.all([
-          fetch("/api/bookings").then((r) => r.json()),
-          fetch("/api/customers").then((r) => r.json()),
-          fetch("/api/messages").then((r) => r.json()),
-          fetch("/api/payments").then((r) => r.json()),
-          fetch("/api/care-plans").then((r) => r.json()),
+        const responses = await Promise.all([
+          fetch("/api/bookings", { headers: authHeaders() }),
+          fetch("/api/customers", { headers: authHeaders() }),
+          fetch("/api/messages", { headers: authHeaders() }),
+          fetch("/api/payments", { headers: authHeaders() }),
+          fetch("/api/care-plans", { headers: authHeaders() }),
         ]);
+        if (responses.some((r) => r.status === 403)) { lockOut("Wrong admin word — please enter it again."); return; }
+        const [b, c, m, p, cp] = await Promise.all(responses.map((r) => r.json()));
         const bookings = (b.bookings || []) as Row[];
         const openList = bookings.filter((x) => !["completed", "cancelled"].includes(String(x.status)));
         const revenue = bookings
@@ -54,42 +85,65 @@ export default function AdminPage() {
         setRows([]);
         return;
       }
-      const res = await fetch(endpoint[tab]);
+      const res = await fetch(endpoint[tab], { headers: authHeaders() });
+      if (res.status === 403) { lockOut("Wrong admin word — please enter it again."); return; }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not load.");
       setRows((data[key[tab]] || []) as Row[]);
       if (data.settings) { setStripeLink(data.settings.stripe_link || ""); setPaypalLink(data.settings.paypal_link || ""); }
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
     finally { setBusy(false); }
-  }, [tab]);
+  }, [tab, authed, authHeaders, lockOut]);
 
   useEffect(() => { load(); }, [load]);
+
+  function submitKey(e: React.FormEvent) {
+    e.preventDefault();
+    const entered = keyInput.trim();
+    if (!entered) { setKeyError("Enter your admin word."); return; }
+    sessionStorage.setItem(KEY_STORAGE, entered);
+    setAdminKey(entered);
+    setKeyInput("");
+    setKeyError("");
+    setAuthed(true);
+  }
+
+  function signOut() {
+    sessionStorage.removeItem(KEY_STORAGE);
+    setAdminKey("");
+    setAuthed(false);
+    setRows([]);
+    setOverview(null);
+  }
 
   const filtered = rows.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
 
   async function patchBooking(id: number, status: string, finalTotal?: string) {
     const res = await fetch("/api/bookings", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status, final_total: finalTotal ? Number(finalTotal) : undefined, admin_key: adminKey || undefined }),
+      headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+      body: JSON.stringify({ id, status, final_total: finalTotal ? Number(finalTotal) : undefined, admin_key: adminKey }),
     });
     const data = await res.json();
+    if (res.status === 403) { lockOut("Wrong admin word — please enter it again."); return; }
     if (!res.ok) { setError(data.error || "Update failed."); return; }
     load();
   }
 
   async function patchMessage(id: number, handled: boolean) {
-    await fetch("/api/messages", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, handled }) });
+    const res = await fetch("/api/messages", { method: "PATCH", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ id, handled, admin_key: adminKey }) });
+    if (res.status === 403) { lockOut("Wrong admin word — please enter it again."); return; }
     load();
   }
 
   async function savePaymentSettings() {
     const res = await fetch("/api/payment-settings", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stripe_link: stripeLink, paypal_link: paypalLink }),
+      headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+      body: JSON.stringify({ stripe_link: stripeLink, paypal_link: paypalLink, admin_key: adminKey }),
     });
     const data = await res.json();
+    if (res.status === 403) { lockOut("Wrong admin word — please enter it again."); return; }
     setSavedMsg(res.ok ? "Payment links saved. Pay buttons now open the real Stripe/PayPal checkout." : data.error || "Save failed.");
   }
 
@@ -99,10 +153,28 @@ export default function AdminPage() {
     const fd = new FormData(form);
     const res = await fetch("/api/rentals", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: fd.get("name"), category: fd.get("category"), price_text: fd.get("price_text") }),
+      headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+      body: JSON.stringify({ name: fd.get("name"), category: fd.get("category"), price_text: fd.get("price_text"), admin_key: adminKey }),
     });
+    if (res.status === 403) { lockOut("Wrong admin word — please enter it again."); return; }
     if (res.ok) { form.reset(); load(); }
+  }
+
+  if (!authed) {
+    return (
+      <>
+        <h1>Admin Dashboard</h1>
+        <div className="card">
+          <h2>Admin sign-in</h2>
+          <p className="muted">This area is for the shop owner only. Enter your admin word to see orders, messages, and customer details.</p>
+          <form onSubmit={submitKey}>
+            <label>Admin word<input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="Your admin word" autoComplete="current-password" /></label>
+            <button>Open Admin</button>
+          </form>
+          {keyError && <p style={{ color: "red" }}>{keyError}</p>}
+        </div>
+      </>
+    );
   }
 
   return (
@@ -111,9 +183,8 @@ export default function AdminPage() {
       <p className="muted">
         Shop Desk — customers, bookings, messages, rentals, payments, care plans.
         Completing a booking awards loyalty points automatically (1 per $1 of the final total).
-        If an Admin Key is set on the server, enter it here for admin writes.
       </p>
-      <label>Admin key (only if set)<input type="password" value={adminKey} onChange={(e) => setAdminKey(e.target.value)} placeholder="Leave blank if none set" /></label>
+      <button onClick={signOut}>Sign out of Admin</button>
       <div className="tabs">
         {TABS.map((t) => <button key={t} className={tab === t ? "active" : ""} onClick={() => setTab(t)}>{t}</button>)}
       </div>

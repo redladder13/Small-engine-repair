@@ -156,6 +156,27 @@ export async function ensureSchema() {
     )`;
 }
 
+// Admin auth — the /admin dashboard and the admin-only API reads/writes
+// are protected by ADMIN_KEY (set in Vercel env vars; never in the repo).
+// The key is supplied by the admin page as the `x-admin-key` header
+// (and, for PATCH/POST, also as `admin_key` in the JSON body).
+// If ADMIN_KEY is not set, the check passes so local dev still works.
+// Public flows (booking POST, contact POST, portal profile lookup,
+// rentals list, payment-settings read) never call this helper.
+export function requireAdminKey(req: Request, body?: unknown): Response | null {
+  const expected = process.env.ADMIN_KEY;
+  if (!expected) return null;
+  const fromHeader = req.headers.get("x-admin-key") || "";
+  const fromBody =
+    body && typeof body === "object" && "admin_key" in body
+      ? String((body as Record<string, unknown>).admin_key || "")
+      : "";
+  if (fromHeader !== expected && fromBody !== expected) {
+    return Response.json({ error: "Admin key required." }, { status: 403 });
+  }
+  return null;
+}
+
 export function dbErrorResponse(error: unknown) {
   const message = error instanceof Error ? error.message : "Database error";
   const notConfigured = message.includes("DATABASE_URL is not set");

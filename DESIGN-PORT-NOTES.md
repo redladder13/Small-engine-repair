@@ -104,6 +104,22 @@ https://small-engine-repair-medford.vercel.app
   system-ui fallback, as in the first site. If Google Fonts is blocked,
   headings fall back cleanly (same as the first site).
 
+## Admin lockdown (Dec 7)
+
+`/admin` is now locked behind the admin word (ADMIN_KEY env var in
+Vercel — set it there, never in the repo). The page shows a password
+prompt first and keeps the word in sessionStorage only. Admin API
+reads (bookings, customers, messages, rental-requests, payments,
+care-plans) and admin writes (booking/message/payment/care-plan/
+rental-request status changes, adding rental items, saving payment
+links) all return 403 without the matching key — the old code only
+rejected a *supplied-but-wrong* key, so omitting it passed. When
+ADMIN_KEY is not set, the old open behaviour is kept so local dev
+still works. Public flows never require the key: booking/contact/
+care-plan/rental-request/payment POSTs, the rentals list, the
+payment-settings read the Pay page needs, and the portal's
+phone-scoped profile lookup all stay open.
+
 ## Saving functionality — kept, not broken
 
 Next.js API routes + Neon Postgres (DATABASE_URL) unchanged in

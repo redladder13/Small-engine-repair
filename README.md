@@ -76,8 +76,9 @@ shortest setup.
    (it starts `postgresql://…?sslmode=require`).
 3. In Vercel: Project → Settings → Environment Variables, add
    `DATABASE_URL` = that string (all environments).
-4. Optional but recommended: add `ADMIN_KEY` = a secret only Jacob
-   knows. Admin pages and admin API routes check it when set.
+4. Set `ADMIN_KEY` = a secret only Jacob knows. /admin shows a password
+   prompt and every admin API read/write requires that key when set.
+   If it is not set, /admin is open — set it before sharing the link.
 5. Redeploy. The first booking/message will create the tables.
 
 Local dev: copy `.env.example` to `.env.local`, fill in

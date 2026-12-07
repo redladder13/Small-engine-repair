@@ -1,10 +1,12 @@
 import { neon } from "@neondatabase/serverless";
-import { ensureSchema, dbErrorResponse, isDbConfigured } from "../../../lib/db";
+import { ensureSchema, dbErrorResponse, isDbConfigured, requireAdminKey } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 function sql() { return neon(process.env.DATABASE_URL!); }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = requireAdminKey(req);
+  if (denied) return denied;
   try {
     if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
     await ensureSchema();
@@ -42,14 +44,14 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return Response.json({ error: "Invalid JSON." }, { status: 400 }); }
+  if (!b.id) return Response.json({ error: "Booking id is required." }, { status: 400 });
+  const denied = requireAdminKey(req, b);
+  if (denied) return denied;
   try {
     if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
     await ensureSchema();
-    const b = await req.json();
-    if (!b.id) return Response.json({ error: "Booking id is required." }, { status: 400 });
-    if (process.env.ADMIN_KEY && b.admin_key && b.admin_key !== process.env.ADMIN_KEY) {
-      return Response.json({ error: "Wrong admin key." }, { status: 403 });
-    }
     const db = sql();
     const current = await db`SELECT * FROM bookings WHERE id = ${Number(b.id)}`;
     if (!current.length) return Response.json({ error: "Booking not found." }, { status: 404 });
