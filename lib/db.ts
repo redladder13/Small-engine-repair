@@ -96,11 +96,22 @@ export async function ensureSchema() {
       rental_id INTEGER REFERENCES rentals(id) ON DELETE SET NULL,
       name TEXT NOT NULL DEFAULT '',
       phone TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL DEFAULT '',
+      equipment_needed TEXT NOT NULL DEFAULT '',
+      dates_needed TEXT NOT NULL DEFAULT '',
+      job_details TEXT NOT NULL DEFAULT '',
+      pickup_or_delivery TEXT NOT NULL DEFAULT '',
       id_type TEXT NOT NULL DEFAULT '',
       id_photo_data TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'new',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`;
+  // Backfill columns on databases created before these fields existed.
+  await sql`ALTER TABLE rental_requests ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE rental_requests ADD COLUMN IF NOT EXISTS equipment_needed TEXT NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE rental_requests ADD COLUMN IF NOT EXISTS dates_needed TEXT NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE rental_requests ADD COLUMN IF NOT EXISTS job_details TEXT NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE rental_requests ADD COLUMN IF NOT EXISTS pickup_or_delivery TEXT NOT NULL DEFAULT ''`;
   await sql`
     CREATE TABLE IF NOT EXISTS payments (
       id SERIAL PRIMARY KEY,

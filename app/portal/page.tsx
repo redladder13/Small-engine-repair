@@ -51,25 +51,37 @@ export default function PortalPage() {
   }
 
   const points = profile?.customer?.points || 0;
+  const tier = tierFor(points);
+  const nextTier = LOYALTY_TIERS.find((t) => t.min > points);
+  const progress = nextTier ? Math.min(100, Math.round((points / nextTier.min) * 100)) : 100;
 
   return (
     <>
-      <h1>Customer Portal</h1>
-      <p className="muted">Sign in with your phone number — the same number you booked with. No password.</p>
+      <h1>Customer portal</h1>
+      <p className="muted">Your profile, your machines, your bookings, and your loyalty points — all tied to your phone number. No password: the number you book with is your sign-in.</p>
       <form onSubmit={load}>
         <label>Phone number<input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="541-326-9409" /></label>
-        <button disabled={busy}>{busy ? "Loading…" : "Sign In"}</button>
+        <button disabled={busy}>{busy ? "Loading…" : "Open my portal"}</button>
       </form>
       {error && <p style={{ color: "red" }}>{error}</p>}
 
       {profile && (
         <>
-          <div className="card">
-            <h2>{profile.customer?.name || "Customer"} — {phone}</h2>
-            <p>Loyalty: <strong>{points} points</strong> — Tier: <strong>{tierFor(points).name}</strong> (1 point per $1 on completed jobs)</p>
-            <p className="muted">Tiers: {LOYALTY_TIERS.map((t) => `${t.name} ${t.min}+`).join(" · ")}</p>
+          <div className="dark-panel">
+            <div style={{ color: "#fdba74", fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", fontSize: 13 }}>Loyalty points</div>
+            <div style={{ fontFamily: "Oswald, sans-serif", fontSize: 48, fontWeight: 700 }}>{points}</div>
+            <p>Tier: <strong style={{ color: "#f07300" }}>{tier.name}</strong> (1 point per $1 on completed jobs)</p>
+            <div className="progress"><div style={{ width: `${progress}%` }} /></div>
+            <p className="muted" style={{ color: "#a8a499" }}>{nextTier ? `${points} of ${nextTier.min} points to ${nextTier.name} — ${nextTier.min - points} to go.` : `Top tier — ${tier.name}. Thank you!`}</p>
+            <p style={{ color: "#e8e4da" }}>Rewards: 100 pts free sharpening · 200 pts free diagnostic · 350 pts $25 off a tune-up · 600 pts free push-mower or generator tune-up (labor). Ask the shop to redeem when you book.</p>
             {profile.carePlan && (
               <p>Care Plan: <strong>{profile.carePlan.status}</strong> to {profile.carePlan.ends_at} · Free tune-up {profile.carePlan.tuneup_used ? "used" : "available"} · Free fluids change {profile.carePlan.fluids_used ? "used" : "available"} · Free diagnostic {profile.carePlan.diagnostic_used ? "used" : "available"}</p>
+            )}
+          </div>
+          <div className="card">
+            <h2>{profile.customer?.name || "Customer"} — {phone}</h2>
+            {!profile.carePlan && (
+              <p><a className="btn" href="/care-plan">Care Plan details &amp; buy / renew — $99/yr</a></p>
             )}
           </div>
           <div className="card">

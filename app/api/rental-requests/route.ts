@@ -16,7 +16,7 @@ export async function GET(req: Request) {
       return Response.json({ request: rows[0] || null });
     }
     // List view omits the ID photo bytes; fetch a single request to view its photo.
-    const rows = await db`SELECT id, rental_id, name, phone, id_type, (id_photo_data <> '') AS has_id_photo, status, created_at FROM rental_requests ORDER BY created_at DESC LIMIT 200`;
+    const rows = await db`SELECT id, rental_id, name, phone, email, equipment_needed, dates_needed, job_details, pickup_or_delivery, id_type, (id_photo_data <> '') AS has_id_photo, status, created_at FROM rental_requests ORDER BY created_at DESC LIMIT 200`;
     return Response.json({ requests: rows });
   } catch (e) { return dbErrorResponse(e); }
 }
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     if (String(b.id_photo_data).length > 5_000_000) {
       return Response.json({ error: "ID photo is too large. Please retake a smaller photo." }, { status: 400 });
     }
-    const rows = await sql()`INSERT INTO rental_requests (name, phone, id_type, id_photo_data) VALUES (${b.name}, ${b.phone}, ${b.id_type}, ${b.id_photo_data}) RETURNING id, name, phone, id_type, status, created_at`;
+    const rows = await sql()`INSERT INTO rental_requests (name, phone, email, equipment_needed, dates_needed, job_details, pickup_or_delivery, id_type, id_photo_data) VALUES (${b.name}, ${b.phone}, ${b.email || ""}, ${b.equipment_needed || ""}, ${b.dates_needed || ""}, ${b.job_details || ""}, ${b.pickup_or_delivery || ""}, ${b.id_type}, ${b.id_photo_data}) RETURNING id, name, phone, id_type, status, created_at`;
     return Response.json({ request: rows[0] }, { status: 201 });
   } catch (e) { return dbErrorResponse(e); }
 }
