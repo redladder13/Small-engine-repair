@@ -71,3 +71,20 @@ export async function PATCH(req: Request) {
     return Response.json({ booking: rows[0], pointsAwarded });
   } catch (e) { return dbErrorResponse(e); }
 }
+
+export async function DELETE(req: Request) {
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return Response.json({ error: "Invalid JSON." }, { status: 400 }); }
+  if (!b.id) return Response.json({ error: "Booking id is required." }, { status: 400 });
+  const denied = requireAdminKey(req, b);
+  if (denied) return denied;
+  try {
+    if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
+    await ensureSchema();
+    const db = sql();
+    const current = await db`SELECT id FROM bookings WHERE id = ${Number(b.id)}`;
+    if (!current.length) return Response.json({ error: "Booking not found." }, { status: 404 });
+    await db`DELETE FROM bookings WHERE id = ${Number(b.id)}`;
+    return Response.json({ deleted: Number(b.id) });
+  } catch (e) { return dbErrorResponse(e); }
+}

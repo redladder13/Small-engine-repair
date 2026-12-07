@@ -47,3 +47,24 @@ export async function POST(req: Request) {
     return Response.json({ customer: rows[0] }, { status: 201 });
   } catch (e) { return dbErrorResponse(e); }
 }
+
+export async function DELETE(req: Request) {
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return Response.json({ error: "Invalid JSON." }, { status: 400 }); }
+  if (!b.id) return Response.json({ error: "Customer id is required." }, { status: 400 });
+  const denied = requireAdminKey(req, b);
+  if (denied) return denied;
+  try {
+    if (!isDbConfigured()) return dbErrorResponse(new Error("DATABASE_URL is not set"));
+    await ensureSchema();
+    const db = sql();
+    const current = await db`SELECT id FROM customers WHERE id = ${Number(b.id)}`;
+    if (!current.length) return Response.json({ error: "Customer not found." }, { status: 404 });
+    const remaining = await db`SELECT count(*)::int AS n FROM bookings WHERE customer_id = ${Number(b.id)}`;
+    if (Number((remaining[0] as Record<string, unknown>).n) > 0) {
+      return Response.json({ error: "Customer still has bookings." }, { status: 400 });
+    }
+    await db`DELETE FROM customers WHERE id = ${Number(b.id)}`;
+    return Response.json({ deleted: Number(b.id) });
+  } catch (e) { return dbErrorResponse(e); }
+}
