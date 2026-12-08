@@ -1,4 +1,20 @@
+import type { Metadata } from "next";
 import { BUSINESS, SERVICES, CARE_PLAN } from "../lib/pricing";
+
+export const metadata: Metadata = {
+  title: "Affordable Small Engine Repair Medford",
+  description:
+    "Affordable mobile small engine repair in Medford, Grants Pass, Central Point and Eagle Point, Oregon. Open 24 hours, 7 days a week. Labor $25/hr, diagnostic $20. Call or text 541-326-9409.",
+  alternates: { canonical: "https://www.medfordrepair.com/" },
+  openGraph: {
+    title: "Affordable Small Engine Repair Medford",
+    description:
+      "Affordable mobile small engine repair in Medford, Grants Pass, Central Point and Eagle Point, Oregon. Open 24 hours, 7 days a week. Labor $25/hr, diagnostic $20. Call or text 541-326-9409.",
+    url: "https://www.medfordrepair.com/",
+    siteName: "Affordable Small Engine Repair Medford",
+    type: "website",
+  },
+};
 
 const WHAT_I_FIX = [
   { name: "Push & Walk-Behind Mowers", blurb: "Tune-ups, carb work, and sharpening.", from: "$75", href: "/prices" },
