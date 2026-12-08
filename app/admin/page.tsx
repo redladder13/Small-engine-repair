@@ -7,7 +7,8 @@ const KEY_STORAGE = "ser-admin-key";
 
 // Admin is locked behind the admin word (ADMIN_KEY on the server).
 // Nothing loads until a key is entered. The key is kept in
-// sessionStorage only — it never leaves the browser except as the
+// localStorage on this device only — so Jacob stays signed in on
+// his phone until he taps Sign out. It never leaves the browser except as the
 // x-admin-key header on admin API calls, and it is never written
 // into the repo. If ADMIN_KEY is not set on the server (local dev),
 // any entered word works; the server simply does not enforce it.
@@ -27,9 +28,9 @@ export default function AdminPage() {
   const [paypalLink, setPaypalLink] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
 
-  // Restore a key from this browser session only.
+  // Restore a key remembered on this device (until Sign out).
   useEffect(() => {
-    const saved = sessionStorage.getItem(KEY_STORAGE);
+    const saved = localStorage.getItem(KEY_STORAGE);
     if (saved) { setAdminKey(saved); setAuthed(true); }
   }, []);
 
@@ -45,7 +46,7 @@ export default function AdminPage() {
   const authHeaders = useCallback((): HeadersInit => ({ "x-admin-key": adminKey }), [adminKey]);
 
   const lockOut = useCallback((message: string) => {
-    sessionStorage.removeItem(KEY_STORAGE);
+    localStorage.removeItem(KEY_STORAGE);
     setAdminKey("");
     setAuthed(false);
     setKeyError(message);
@@ -101,7 +102,7 @@ export default function AdminPage() {
     e.preventDefault();
     const entered = keyInput.trim();
     if (!entered) { setKeyError("Enter your admin word."); return; }
-    sessionStorage.setItem(KEY_STORAGE, entered);
+    localStorage.setItem(KEY_STORAGE, entered);
     setAdminKey(entered);
     setKeyInput("");
     setKeyError("");
@@ -109,7 +110,7 @@ export default function AdminPage() {
   }
 
   function signOut() {
-    sessionStorage.removeItem(KEY_STORAGE);
+    localStorage.removeItem(KEY_STORAGE);
     setAdminKey("");
     setAuthed(false);
     setRows([]);

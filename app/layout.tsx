@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 };
 
 // Nav order copied from the first site. Admin Dashboard is intentionally
-// NOT in the public nav — it still exists at /admin for Jacob, but it
-// is not a public-facing page.
+// NOT in the main top nav — a discreet footer link to /admin is provided
+// for Jacob, but it is not a public-facing page.
 const NAV: [string, string][] = [
   ["Home", "/"],
   ["Prices & Catalog", "/prices"],
@@ -63,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div>
               Veteran-owned mobile repair · Medford · Grants Pass · Central Point · Eagle Point
               <br />
-              Open 24 hours, 7 days a week
+              Open 24 hours, 7 days a week · <a href="/admin" style={{ opacity: 0.65, fontSize: "0.85em" }}>Admin</a>
             </div>
           </div>
         </footer>

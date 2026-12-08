@@ -108,7 +108,9 @@ https://small-engine-repair-medford.vercel.app
 
 `/admin` is now locked behind the admin word (ADMIN_KEY env var in
 Vercel — set it there, never in the repo). The page shows a password
-prompt first and keeps the word in sessionStorage only. Admin API
+prompt first and remembers the word in localStorage on that device
+until Sign out is tapped. A discreet Admin link is in the footer
+(not the main nav). Admin API
 reads (bookings, customers, messages, rental-requests, payments,
 care-plans) and admin writes (booking/message/payment/care-plan/
 rental-request status changes, adding rental items, saving payment
