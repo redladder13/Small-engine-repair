@@ -155,7 +155,7 @@ export default function AdminPage() {
     const res = await fetch("/api/rentals", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
-      body: JSON.stringify({ name: fd.get("name"), category: fd.get("category"), price_text: fd.get("price_text"), admin_key: adminKey }),
+      body: JSON.stringify({ name: fd.get("name"), category: fd.get("category"), price_text: fd.get("price_text"), image_url: fd.get("image_url"), admin_key: adminKey }),
     });
     if (res.status === 403) { lockOut("Wrong admin word — please enter it again."); return; }
     if (res.ok) { form.reset(); load(); }
@@ -210,8 +210,9 @@ export default function AdminPage() {
           <p className="muted">Add real items only, once Jacob sends the list with prices and pictures. The public Rentals page is empty until then.</p>
           <form onSubmit={addRental}>
             <label>Item name<input name="name" required /></label>
-            <label>Category<input name="category" placeholder="e.g. Chainsaw" /></label>
+            <label>Category<input name="category" placeholder="e.g. Trailers & hauling" /></label>
             <label>Price<input name="price_text" placeholder="e.g. $25/day" /></label>
+            <label>Photo URL (optional)<input name="image_url" placeholder="e.g. /rentals/eagle-18x7-utility-trailer.jpg" /></label>
             <button>Add Rental Item</button>
           </form>
         </div>

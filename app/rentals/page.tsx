@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { BUSINESS, RENTAL_CATEGORIES, RENTAL_TERMS } from "../../lib/pricing";
 
-type Rental = { id: number; name: string; category: string; price_text: string; available: boolean };
+type Rental = { id: number; name: string; category: string; price_text: string; image_url?: string; available: boolean };
 
 export default function RentalsPage() {
   const [rentals, setRentals] = useState<Rental[]>([]);
@@ -71,7 +71,7 @@ export default function RentalsPage() {
       ) : (
         <div className="grid">
           {rentals.filter((r) => r.available).map((r) => (
-            <div className="card" key={r.id}><strong>{r.name}</strong><div>{r.category}</div><div>{r.price_text}</div></div>
+            <div className="card" key={r.id}>{r.image_url ? <img src={r.image_url} alt={r.name} style={{ width: "100%", borderRadius: 8, marginBottom: 12 }} /> : null}<strong>{r.name}</strong><div>{r.category}</div><div>{r.price_text}</div></div>
           ))}
         </div>
       )}

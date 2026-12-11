@@ -188,6 +188,7 @@ export const LOYALTY_REWARDS = [
 ];
 
 export const RENTAL_CATEGORIES = [
+  "Trailers & hauling",
   "Lawn & garden equipment",
   "Chainsaws & outdoor power tools",
   "Generators & power",

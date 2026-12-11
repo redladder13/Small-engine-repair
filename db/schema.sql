@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS rentals (
   name TEXT NOT NULL,
   category TEXT NOT NULL DEFAULT '',
   price_text TEXT NOT NULL DEFAULT '',
+  image_url TEXT NOT NULL DEFAULT '',
   available BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

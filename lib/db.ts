@@ -87,9 +87,11 @@ export async function ensureSchema() {
       name TEXT NOT NULL,
       category TEXT NOT NULL DEFAULT '',
       price_text TEXT NOT NULL DEFAULT '',
+      image_url TEXT NOT NULL DEFAULT '',
       available BOOLEAN NOT NULL DEFAULT TRUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`;
+  await sql`ALTER TABLE rentals ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''`;
   await sql`
     CREATE TABLE IF NOT EXISTS rental_requests (
       id SERIAL PRIMARY KEY,
